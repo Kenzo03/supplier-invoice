@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using InvoicePortal.Data;
 using InvoicePortal.Integration;
 using Microsoft.Data.Sqlite;
@@ -116,9 +117,10 @@ public class InvoiceService(
             return Duplicate(winner, "was just created by another request");
         }
 
-        return new ProcessResult(ProcessOutcome.Created, invoice,
+        // Invariant culture: "912.66", not "912,66", whatever the server's regional settings.
+        return new ProcessResult(ProcessOutcome.Created, invoice, string.Create(CultureInfo.InvariantCulture,
             $"Invoice {number} created: {amount:0.00} {currency} = {invoice.BaseAmount:0.00} {baseCurrency} " +
-            $"(rate {rate} from {rateDate:yyyy-MM-dd}).");
+            $"(rate {rate} from {rateDate:yyyy-MM-dd})."));
     }
 
     private Task<SupplierInvoice?> FindExistingAsync(int supplierId, string number, CancellationToken ct)

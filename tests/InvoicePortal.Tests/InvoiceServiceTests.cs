@@ -59,6 +59,24 @@ public class InvoiceServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Created_message_uses_invariant_number_format()
+    {
+        // The demo PC runs an Indonesian locale, where 912.66 would print as "912,66".
+        var previous = Thread.CurrentThread.CurrentCulture;
+        Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("id-ID");
+        try
+        {
+            var result = await Submit(new StubHttpHandler(StubHttpHandler.Json(OkBody)), UsdInvoice);
+
+            Assert.Contains("1000.00 USD = 912.66 EUR (rate 0.91266 from 2026-11-27)", result.Message);
+        }
+        finally
+        {
+            Thread.CurrentThread.CurrentCulture = previous;
+        }
+    }
+
+    [Fact]
     public async Task Same_currency_skips_api()
     {
         var stub = new StubHttpHandler(StubHttpHandler.Json(OkBody));

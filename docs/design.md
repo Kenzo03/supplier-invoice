@@ -109,7 +109,11 @@ Error responses: 400 validation, 409 duplicate, 502 invalid API response, 503 AP
 
 ## Demo of the API failure case
 
-Start the app with a wrong API address: `dotnet run --Frankfurter:BaseUrl=http://localhost:9`. No test-only code in the processing path.
+Start the app with a wrong API address. No test-only code in the processing path.
+
+- API down (fast, ~0.6 s): `dotnet run --project src/InvoicePortal --Frankfurter:BaseUrl=http://frankfurter.invalid/` (the `.invalid` domain never resolves).
+- Real timeout (~10 s: 5 s timeout, retry, 5 s again): `--Frankfurter:BaseUrl=http://10.255.255.1/` (an address that never answers).
+- Avoid `http://localhost:9` on Windows: refused connections are retried by the OS and take ~9 s.
 
 ## Testing
 

@@ -20,6 +20,7 @@ public class SupplierInvoice
 {
     public int Id { get; set; }
     public int SupplierId { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore] // navigation for EF only; keeps "supplier": null out of API responses
     public Supplier? Supplier { get; set; }
     public required string InvoiceNumber { get; set; }
     public DateOnly InvoiceDate { get; set; }

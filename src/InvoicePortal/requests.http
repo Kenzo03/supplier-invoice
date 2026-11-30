@@ -1,0 +1,41 @@
+### Manual API calls for the demo (VS Code REST Client, Rider, or Visual Studio)
+@host = http://localhost:5071
+
+### 1. Success: USD invoice dated Saturday 28 Nov (expect 201, rate dated Friday 27 Nov)
+POST {{host}}/api/invoices
+Content-Type: application/json
+
+{ "supplierId": 1, "invoiceNumber": "INV-1001", "currency": "USD", "amount": 1000, "invoiceDate": "2026-11-28" }
+
+### 2. Same invoice again (expect 409 Duplicate, no API call)
+POST {{host}}/api/invoices
+Content-Type: application/json
+
+{ "supplierId": 1, "invoiceNumber": "inv-1001", "currency": "USD", "amount": 1000, "invoiceDate": "2026-11-28" }
+
+### 3. Invalid input (expect 400 with amount and currency errors)
+POST {{host}}/api/invoices
+Content-Type: application/json
+
+{ "supplierId": 1, "invoiceNumber": "INV-1002", "currency": "XXX", "amount": 0, "invoiceDate": "2026-11-28" }
+
+### 4. Same currency as base (expect 201, rate 1, no API call)
+POST {{host}}/api/invoices
+Content-Type: application/json
+
+{ "supplierId": 2, "invoiceNumber": "NP-77", "currency": "EUR", "amount": 250.50, "invoiceDate": "2026-11-20" }
+
+### Lists
+GET {{host}}/api/invoices
+
+###
+GET {{host}}/api/logs
+
+###
+GET {{host}}/api/suppliers
+
+###
+GET {{host}}/api/currencies
+
+###
+GET {{host}}/api/config
