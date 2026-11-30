@@ -23,5 +23,7 @@ Each entry: what I asked, what AI suggested, what I did with it (accepted, modif
 - **Retry logic.** For the Frankfurter client, I temporarily set retries to zero and confirmed the two retry tests failed, then restored it.
 - **Retry rules.** AI's design retries timeouts, network errors and 5xx, but not 4xx. **Accepted**, because a 4xx (e.g. unknown currency) gives the same answer every time, so retrying only wastes time. A test checks a 404 is called exactly once.
 
+- **Rounding.** AI pointed out that .NET's `Math.Round` uses banker's rounding by default (10.005 → 10.00). **Accepted** the explicit `MidpointRounding.AwayFromZero` (10.005 → 10.01), the usual commercial rule. Checked by switching to `ToEven` on purpose: the midpoint test failed.
+
 ## Documentation
 
