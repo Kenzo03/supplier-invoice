@@ -20,5 +20,8 @@ Each entry: what I asked, what AI suggested, what I did with it (accepted, modif
 
 - **Proving a test works.** For the case-insensitive duplicate test, I removed `NOCASE` from the model on purpose and confirmed the test failed, then put it back. A test that can't fail proves nothing.
 
+- **Retry logic.** For the Frankfurter client, I temporarily set retries to zero and confirmed the two retry tests failed, then restored it.
+- **Retry rules.** AI's design retries timeouts, network errors and 5xx, but not 4xx. **Accepted**, because a 4xx (e.g. unknown currency) gives the same answer every time, so retrying only wastes time. A test checks a 404 is called exactly once.
+
 ## Documentation
 
