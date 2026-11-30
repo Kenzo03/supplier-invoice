@@ -27,5 +27,8 @@ Each entry: what I asked, what AI suggested, what I did with it (accepted, modif
 
 - **Race condition test.** Testing two submits "at the same moment" is hard. AI proposed letting the fake HTTP call save the same invoice through a second database context, which simulates another request finishing while ours waits for the exchange rate. **Accepted.** Checked by disabling the unique-index catch on purpose: only that test failed.
 
+- **Bug found by running it, not by the tests.** The first real run printed `1000,00 USD = 912,66 EUR` because my PC uses Indonesian regional settings. The unit tests had passed because they only checked stored numbers. Wrote a test that runs under the `id-ID` culture, watched it fail, then fixed the message with `CultureInfo.InvariantCulture`. Lesson: AI-generated code that passes its own tests still needs a real run.
+- **Demo setup.** AI first proposed `http://localhost:9` to simulate the API being down. On Windows that took 8.7 seconds, because the OS retries refused connections. Measured it, then **modified** the demo to use `http://frankfurter.invalid/` (0.6 seconds).
+
 ## Documentation
 
