@@ -1,0 +1,24 @@
+# AI usage log
+
+I used Claude (Claude Code, in the terminal) throughout: planning, design, building, testing and documentation. I am new to .NET, so AI also helped me learn the stack. I reviewed every suggestion before keeping it, and I can explain every line in this repository.
+
+Each entry: what I asked, what AI suggested, what I did with it (accepted, modified or rejected), and how I checked it.
+
+## Planning and design
+
+- **Scenario choice.** Asked AI to compare the three scenarios. It recommended B (supplier invoice) because it matches my ERP finance background and has natural duplicate and rounding cases. **Accepted.**
+- **Stack.** AI first recommended Laravel (my strongest stack) for lower risk. I chose .NET instead because Unit4 uses C#/.NET. AI then proposed a small surface: Minimal API, EF Core SQLite, plain HTML/JS. **Accepted**, with a fallback to Laravel if the Tuesday checkpoint failed.
+- **CSS library.** AI suggested Pico.css for quick styling. I checked the Pico website and found the project is no longer maintained (v2.1.1 is the final release). **Rejected**; wrote a small stylesheet instead, so the solution has no unmaintained dependency.
+- **Frankfurter behaviour.** AI said weekend dates return the previous working day's rate. **Checked** by calling the API: a request for Saturday 2026-11-28 returned `"date":"2026-11-27"`. This is why the record stores both the invoice date and the rate date.
+- **Scope.** I asked about supplier contract rates. AI proposed a design (contract-rate table checked before the API). I decided to **design it but not build it**, to stay inside the 8-hour scope. It is in `docs/design.md` under Future extensions.
+
+## Build
+
+- **Package version.** `dotnet add package Microsoft.EntityFrameworkCore.Sqlite` picked version 11.0.0, which needs .NET 11. **Modified**: pinned 10.0.15 to match .NET 10.
+
+## Testing
+
+- **Proving a test works.** For the case-insensitive duplicate test, I removed `NOCASE` from the model on purpose and confirmed the test failed, then put it back. A test that can't fail proves nothing.
+
+## Documentation
+
