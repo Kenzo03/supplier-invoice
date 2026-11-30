@@ -25,5 +25,7 @@ Each entry: what I asked, what AI suggested, what I did with it (accepted, modif
 
 - **Rounding.** AI pointed out that .NET's `Math.Round` uses banker's rounding by default (10.005 → 10.00). **Accepted** the explicit `MidpointRounding.AwayFromZero` (10.005 → 10.01), the usual commercial rule. Checked by switching to `ToEven` on purpose: the midpoint test failed.
 
+- **Race condition test.** Testing two submits "at the same moment" is hard. AI proposed letting the fake HTTP call save the same invoice through a second database context, which simulates another request finishing while ours waits for the exchange rate. **Accepted.** Checked by disabling the unique-index catch on purpose: only that test failed.
+
 ## Documentation
 
