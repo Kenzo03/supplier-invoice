@@ -25,6 +25,9 @@ Content-Type: application/json
 
 { "supplierId": 2, "invoiceNumber": "NP-77", "currency": "EUR", "amount": 250.50, "invoiceDate": "2026-11-20" }
 
+### 5. Rate preview used by the form (expect 200 with rate 0.91266 dated 2026-11-27; nothing stored)
+GET {{host}}/api/rates?currency=USD&date=2026-11-28
+
 ### Lists
 GET {{host}}/api/invoices
 

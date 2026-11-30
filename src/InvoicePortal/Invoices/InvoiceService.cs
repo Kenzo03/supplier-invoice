@@ -16,6 +16,16 @@ public record ProcessResult(
     string Message,
     Dictionary<string, string[]>? Errors = null);
 
+/// <summary>Result of a rate preview. Errors is set when the currency or date is invalid.</summary>
+public record RatePreview(
+    RateOutcome Outcome,
+    decimal Rate,
+    DateOnly RateDate,
+    string Source,
+    string BaseCurrency,
+    string Message,
+    Dictionary<string, string[]>? Errors = null);
+
 /// <summary>
 /// The integration flow for one supplier invoice:
 /// validate → duplicate check → exchange rate → convert → insert → log.
@@ -47,10 +57,7 @@ public class InvoiceService(
     {
         // 1. Validate input against master data.
         var supplierIds = (await db.Suppliers.Select(s => s.Id).ToListAsync(ct)).ToHashSet();
-        var currencyCodes = (await db.Currencies.Select(c => c.Code).ToListAsync(ct)).ToHashSet();
-        var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
-
-        var errors = InvoiceValidator.Validate(request, supplierIds, currencyCodes, today);
+        var errors = InvoiceValidator.Validate(request, supplierIds, await CurrencyCodesAsync(ct), Today());
         if (errors.Count > 0)
             return new ProcessResult(ProcessOutcome.ValidationFailed, null,
                 $"Please correct: {string.Join(", ", errors.Keys)}.", errors);
@@ -65,27 +72,16 @@ public class InvoiceService(
             return Duplicate(existing, "already exists");
 
         // 3. Exchange rate.
-        var baseCurrency = company.Value.BaseCurrency.ToUpperInvariant();
-        decimal rate;
-        DateOnly rateDate;
-        string rateSource;
-
-        if (currency == baseCurrency)
+        var baseCurrency = BaseCurrency;
+        var (rateResult, rateSource) = await GetRateAsync(currency, baseCurrency, invoiceDate, ct);
+        switch (rateResult.Outcome)
         {
-            (rate, rateDate, rateSource) = (1m, invoiceDate, SameCurrencySource);
+            case RateOutcome.Unavailable:
+                return new ProcessResult(ProcessOutcome.ApiUnavailable, null, rateResult.Message);
+            case RateOutcome.InvalidResponse:
+                return new ProcessResult(ProcessOutcome.ApiInvalidResponse, null, rateResult.Message);
         }
-        else
-        {
-            var rateResult = await rates.GetRateAsync(currency, baseCurrency, invoiceDate, ct);
-            switch (rateResult.Outcome)
-            {
-                case RateOutcome.Unavailable:
-                    return new ProcessResult(ProcessOutcome.ApiUnavailable, null, rateResult.Message);
-                case RateOutcome.InvalidResponse:
-                    return new ProcessResult(ProcessOutcome.ApiInvalidResponse, null, rateResult.Message);
-            }
-            (rate, rateDate, rateSource) = (rateResult.Rate, rateResult.RateDate, FrankfurterSource);
-        }
+        var (rate, rateDate) = (rateResult.Rate, rateResult.RateDate);
 
         // 4. Transform into the ERP record.
         var invoice = new SupplierInvoice
@@ -119,9 +115,37 @@ public class InvoiceService(
 
         // Invariant culture: "912.66", not "912,66", whatever the server's regional settings.
         return new ProcessResult(ProcessOutcome.Created, invoice, string.Create(CultureInfo.InvariantCulture,
-            $"Invoice {number} created: {amount:0.00} {currency} = {invoice.BaseAmount:0.00} {baseCurrency} " +
+            $"Invoice {number} created: {amount:N2} {currency} = {invoice.BaseAmount:N2} {baseCurrency} " +
             $"(rate {rate} from {rateDate:yyyy-MM-dd})."));
     }
+
+    /// <summary>
+    /// Rate lookup for the form, before the user submits. Same rules and same API
+    /// call as the real flow, but nothing is stored or logged.
+    /// </summary>
+    public async Task<RatePreview> PreviewRateAsync(string? currency, DateOnly? date, CancellationToken ct)
+    {
+        var errors = InvoiceValidator.ValidateRateQuery(currency, date, await CurrencyCodesAsync(ct), Today());
+        if (errors.Count > 0)
+            return new RatePreview(RateOutcome.InvalidResponse, 0m, default, "", BaseCurrency, "Invalid rate query.", errors);
+
+        var code = currency!.Trim().ToUpperInvariant();
+        var (result, source) = await GetRateAsync(code, BaseCurrency, date!.Value, ct);
+        return new RatePreview(result.Outcome, result.Rate, result.RateDate, source, BaseCurrency, result.Message);
+    }
+
+    private string BaseCurrency => company.Value.BaseCurrency.ToUpperInvariant();
+
+    private DateOnly Today() => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+
+    private async Task<HashSet<string>> CurrencyCodesAsync(CancellationToken ct)
+        => (await db.Currencies.Select(c => c.Code).ToListAsync(ct)).ToHashSet();
+
+    /// <summary>Same currency: rate 1, no API call. Otherwise ask Frankfurter.</summary>
+    private async Task<(RateResult Result, string Source)> GetRateAsync(string currency, string baseCurrency, DateOnly date, CancellationToken ct)
+        => currency == baseCurrency
+            ? (new RateResult(RateOutcome.Ok, 1m, date, "OK"), SameCurrencySource)
+            : (await rates.GetRateAsync(currency, baseCurrency, date, ct), FrankfurterSource);
 
     private Task<SupplierInvoice?> FindExistingAsync(int supplierId, string number, CancellationToken ct)
         => db.SupplierInvoices.AsNoTracking()

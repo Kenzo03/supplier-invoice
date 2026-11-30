@@ -58,6 +58,19 @@ api.MapGet("/invoices", (AppDbContext db) => db.SupplierInvoices
 api.MapGet("/logs", (AppDbContext db)
     => db.IntegrationLogs.OrderByDescending(l => l.Id).Take(50).ToListAsync());
 
+// Rate preview for the form: GET /api/rates?currency=USD&date=2026-11-28
+api.MapGet("/rates", async (string? currency, DateOnly? date, InvoiceService service, CancellationToken ct) =>
+{
+    var p = await service.PreviewRateAsync(currency, date, ct);
+    if (p.Errors is not null) return Results.ValidationProblem(p.Errors);
+    return p.Outcome switch
+    {
+        RateOutcome.Ok => Results.Ok(new { rate = p.Rate, rateDate = p.RateDate, source = p.Source, baseCurrency = p.BaseCurrency }),
+        RateOutcome.Unavailable => Results.Json(new { message = p.Message }, statusCode: StatusCodes.Status503ServiceUnavailable),
+        _ => Results.Json(new { message = p.Message }, statusCode: StatusCodes.Status502BadGateway),
+    };
+});
+
 api.MapPost("/invoices", async (CreateInvoiceRequest request, InvoiceService service, CancellationToken ct) =>
 {
     var result = await service.CreateAsync(request, ct);

@@ -9,7 +9,7 @@ A small web portal that takes a supplier invoice, gets the exchange rate for the
 Prerequisite: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). No database server or API key needed.
 
 ```bash
-dotnet test                                   # 44 tests, about 2 seconds
+dotnet test                                   # 48 tests, about 2 seconds
 dotnet run --project src/InvoicePortal        # then open http://localhost:5071
 ```
 
@@ -19,13 +19,15 @@ On first start the app creates a local SQLite database (`src/InvoicePortal/invoi
 
 | # | Do this | You should see |
 |---|---|---|
-| 1 | Supplier SUP-001, invoice `INV-1001`, USD 1000, date 2026-11-28 (a Saturday) | Green: created. Base amount 912.66 EUR, rate dated **2026-11-27** (weekend uses Friday's rate) |
+| 1 | Supplier SUP-001, invoice `INV-1001`, currency USD, date 2026-11-28 (a Saturday). Watch the rate line under the date, then enter amount `1000` and submit | Rate line: `1 USD = 0.91266 EUR · ECB rate of 2026-11-27`. Green: created, 1,000.00 USD = 912.66 EUR, rate dated **2026-11-27** (weekend uses Friday's rate) |
 | 2 | Submit the same invoice again, even as `inv-1001` | Amber: duplicate, not created. No call to Frankfurter |
 | 3 | New invoice number, amount `0` | Red: field error under Amount, nothing stored |
 | 4 | Stop the app, start it with `dotnet run --project src/InvoicePortal --Frankfurter:BaseUrl=http://frankfurter.invalid/`, submit a USD invoice | Red: "Exchange rate service is unavailable" (503) |
 | 5 | Optional real timeout: `--Frankfurter:BaseUrl=http://10.255.255.1/` | Same message after about 10 s (5 s timeout, one retry, 5 s again) |
 
 Every attempt appears in the **Processing log** table. `src/InvoicePortal/requests.http` has the same calls for the API without the page.
+
+The form also helps the user before submitting: the invoice date defaults to today, the amount field shows thousand separators (`1,234,567.50`), and choosing a currency or date shows the exchange rate that will be used (`GET /api/rates?currency=USD&date=2026-11-28`, same validation and same Frankfurter call as the real flow, but nothing is stored or logged).
 
 ## How it works
 
@@ -104,12 +106,12 @@ Details in [docs/design.md](docs/design.md#future-extensions-designed-not-built)
 
 ## Testing and validation
 
-44 automated tests (xUnit), all running against an in-memory SQLite database and a fake HTTP handler, so they never call the internet:
+48 automated tests (xUnit), all running against an in-memory SQLite database and a fake HTTP handler, so they never call the internet:
 
 - **Data model:** unique index rejects `INV-1001` vs `inv-1001` for one supplier, allows it for another; timestamps read back as UTC.
 - **Frankfurter client:** success, retry after 500, two timeouts, 404 without retry, malformed JSON, missing rate, wrong base, zero rate, rate date after invoice date, currency list.
 - **Validation and rounding:** every rule and its edges, lowercase currency, empty currency list, 10.005 → 10.01.
-- **Invoice service:** created with exact amounts, same currency without API call, duplicate (one API call only), case-insensitive duplicate, invalid input logged, API down, invalid API response, a concurrent duplicate caught by the unique index, invariant number format on an Indonesian-locale machine.
+- **Invoice service:** created with exact amounts, same currency without API call, duplicate (one API call only), case-insensitive duplicate, invalid input logged, API down, invalid API response, a concurrent duplicate caught by the unique index, invariant number format on an Indonesian-locale machine, and the rate preview (rate and rate date, same currency, invalid query, API down) storing nothing.
 
 To check that key tests can actually fail, I broke the code on purpose (removed `NOCASE`, disabled the retry, switched to banker's rounding, disabled the unique-index catch) and confirmed the matching tests failed. I also ran every demo case against the real Frankfurter API.
 

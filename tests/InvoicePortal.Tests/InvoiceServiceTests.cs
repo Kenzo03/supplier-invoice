@@ -27,19 +27,69 @@ public class InvoiceServiceTests : IDisposable
 
     public void Dispose() => _t.Dispose();
 
+    private InvoiceService Service(StubHttpHandler stub) => new(
+        _t.NewContext(),
+        new FrankfurterClient(stub.Client(), NullLogger<FrankfurterClient>.Instance),
+        Options.Create(new CompanyOptions()),
+        new FixedTimeProvider(new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.Zero)),
+        NullLogger<InvoiceService>.Instance);
+
     private Task<ProcessResult> Submit(StubHttpHandler stub, CreateInvoiceRequest request)
-    {
-        var db = _t.NewContext();
-        var service = new InvoiceService(
-            db,
-            new FrankfurterClient(stub.Client(), NullLogger<FrankfurterClient>.Instance),
-            Options.Create(new CompanyOptions()),
-            new FixedTimeProvider(new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.Zero)),
-            NullLogger<InvoiceService>.Instance);
-        return service.CreateAsync(request, CancellationToken.None);
-    }
+        => Service(stub).CreateAsync(request, CancellationToken.None);
 
     private AppDbContext Read() => _t.NewContext();
+
+    // --- Rate preview (shown in the form before submitting) ---------------
+
+    [Fact]
+    public async Task Preview_returns_rate_and_rate_date_without_storing_anything()
+    {
+        var stub = new StubHttpHandler(StubHttpHandler.Json(OkBody));
+
+        var preview = await Service(stub).PreviewRateAsync(" usd ", new DateOnly(2026, 11, 28), CancellationToken.None);
+
+        Assert.Null(preview.Errors);
+        Assert.Equal(RateOutcome.Ok, preview.Outcome);
+        Assert.Equal(0.91266m, preview.Rate);
+        Assert.Equal(new DateOnly(2026, 11, 27), preview.RateDate);
+        Assert.Equal("Frankfurter/ECB", preview.Source);
+        Assert.Equal("EUR", preview.BaseCurrency);
+        Assert.Empty(Read().SupplierInvoices);
+        Assert.Empty(Read().IntegrationLogs);
+    }
+
+    [Fact]
+    public async Task Preview_same_currency_is_one_without_api_call()
+    {
+        var stub = new StubHttpHandler(StubHttpHandler.Json(OkBody));
+
+        var preview = await Service(stub).PreviewRateAsync("EUR", new DateOnly(2026, 11, 28), CancellationToken.None);
+
+        Assert.Equal(1m, preview.Rate);
+        Assert.Equal("SameCurrency", preview.Source);
+        Assert.Equal(0, stub.Calls);
+    }
+
+    [Fact]
+    public async Task Preview_rejects_unknown_currency_and_future_date_without_api_call()
+    {
+        var stub = new StubHttpHandler(StubHttpHandler.Json(OkBody));
+
+        var preview = await Service(stub).PreviewRateAsync("XXX", new DateOnly(2026, 12, 1), CancellationToken.None);
+
+        Assert.Equal(["currency", "invoiceDate"], preview.Errors!.Keys.Order());
+        Assert.Equal(0, stub.Calls);
+    }
+
+    [Fact]
+    public async Task Preview_api_down_returns_unavailable()
+    {
+        var stub = new StubHttpHandler(StubHttpHandler.Timeout(), StubHttpHandler.Timeout());
+
+        var preview = await Service(stub).PreviewRateAsync("USD", new DateOnly(2026, 11, 28), CancellationToken.None);
+
+        Assert.Equal(RateOutcome.Unavailable, preview.Outcome);
+    }
 
     [Fact]
     public async Task Creates_invoice_with_converted_amount()
@@ -68,7 +118,7 @@ public class InvoiceServiceTests : IDisposable
         {
             var result = await Submit(new StubHttpHandler(StubHttpHandler.Json(OkBody)), UsdInvoice);
 
-            Assert.Contains("1000.00 USD = 912.66 EUR (rate 0.91266 from 2026-11-27)", result.Message);
+            Assert.Contains("1,000.00 USD = 912.66 EUR (rate 0.91266 from 2026-11-27)", result.Message);
         }
         finally
         {

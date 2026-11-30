@@ -32,6 +32,11 @@ Each entry: what I asked, what AI suggested, what I did with it (accepted, modif
 
 - **Bugs found in the browser.** Testing the page showed log times 7 hours off: SQLite drops the "UTC" marker on dates. Wrote a failing test, then added a converter that marks stored times as UTC. Also found the wide table made the whole page scroll sideways; fixed in CSS.
 
+- **Form improvements after my own review** (I asked for these after trying the page):
+  - *Thousand separators.* A `type="number"` field can't show them, so AI changed it to a text field that formats on leaving the field. I made sure formatting never rounds what was typed (10.005 stays 10.005), so the server's 2-decimal rule still applies. A value that isn't a number is caught in the browser; every business rule stays on the server.
+  - *Rate preview.* I asked to see the rate before submitting. AI added `GET /api/rates`, reusing the same validation and the same Frankfurter call, but storing nothing. Test-first: 4 tests failed before the code existed. AI's first wording said "no ECB rate on 2026-11-30" for today; that was wrong (ECB publishes around 16:00 CET), so I **changed** it to "latest rate up to 2026-11-30".
+  - *Server message format* changed to `1,234,567.50` to match the page; the test was updated first and failed before the change.
+
 ## Documentation
 
 - **README and diagrams.** AI drafted the README and the three diagrams from the design document. I checked every claim in the README against the code and the test list, and every number in the demo script against a real run.

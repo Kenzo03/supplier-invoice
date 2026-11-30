@@ -32,12 +32,7 @@ public static class InvoiceValidator
         else if (number.Length > MaxInvoiceNumberLength)
             errors["invoiceNumber"] = [$"Invoice number must be {MaxInvoiceNumberLength} characters or fewer."];
 
-        if (currencyCodes.Count == 0)
-            errors["currency"] = ["Currency list is not available. Please try again later."];
-        else if (currency.Length == 0)
-            errors["currency"] = ["Currency is required."];
-        else if (!currencyCodes.Contains(currency))
-            errors["currency"] = [$"Unknown currency code '{currency}'."];
+        AddCurrencyError(errors, currency, currencyCodes);
 
         if (r.Amount is not { } amount)
             errors["amount"] = ["Amount is required."];
@@ -48,13 +43,38 @@ public static class InvoiceValidator
         else if (decimal.Round(amount, 2) != amount)
             errors["amount"] = ["Amount can have at most 2 decimals."];
 
-        if (r.InvoiceDate is not { } date)
+        AddDateError(errors, r.InvoiceDate, today);
+
+        return errors;
+    }
+
+    /// <summary>Only the rules a rate lookup needs: currency and date. Used by the rate preview.</summary>
+    public static Dictionary<string, string[]> ValidateRateQuery(
+        string? currency, DateOnly? date, IReadOnlySet<string> currencyCodes, DateOnly today)
+    {
+        var errors = new Dictionary<string, string[]>();
+        AddCurrencyError(errors, (currency ?? "").Trim().ToUpperInvariant(), currencyCodes);
+        AddDateError(errors, date, today);
+        return errors;
+    }
+
+    private static void AddCurrencyError(Dictionary<string, string[]> errors, string currency, IReadOnlySet<string> currencyCodes)
+    {
+        if (currencyCodes.Count == 0)
+            errors["currency"] = ["Currency list is not available. Please try again later."];
+        else if (currency.Length == 0)
+            errors["currency"] = ["Currency is required."];
+        else if (!currencyCodes.Contains(currency))
+            errors["currency"] = [$"Unknown currency code '{currency}'."];
+    }
+
+    private static void AddDateError(Dictionary<string, string[]> errors, DateOnly? invoiceDate, DateOnly today)
+    {
+        if (invoiceDate is not { } date)
             errors["invoiceDate"] = ["Invoice date is required."];
         else if (date > today)
             errors["invoiceDate"] = ["Invoice date cannot be in the future."];
         else if (date < EarliestDate)
             errors["invoiceDate"] = ["Invoice date cannot be before 1999-01-04 (start of ECB exchange rates)."];
-
-        return errors;
     }
 }
