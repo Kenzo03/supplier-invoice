@@ -30,5 +30,9 @@ Each entry: what I asked, what AI suggested, what I did with it (accepted, modif
 - **Bug found by running it, not by the tests.** The first real run printed `1000,00 USD = 912,66 EUR` because my PC uses Indonesian regional settings. The unit tests had passed because they only checked stored numbers. Wrote a test that runs under the `id-ID` culture, watched it fail, then fixed the message with `CultureInfo.InvariantCulture`. Lesson: AI-generated code that passes its own tests still needs a real run.
 - **Demo setup.** AI first proposed `http://localhost:9` to simulate the API being down. On Windows that took 8.7 seconds, because the OS retries refused connections. Measured it, then **modified** the demo to use `http://frankfurter.invalid/` (0.6 seconds).
 
+- **Bugs found in the browser.** Testing the page showed log times 7 hours off: SQLite drops the "UTC" marker on dates. Wrote a failing test, then added a converter that marks stored times as UTC. Also found the wide table made the whole page scroll sideways; fixed in CSS.
+
 ## Documentation
+
+- **README and diagrams.** AI drafted the README and the three diagrams from the design document. I checked every claim in the README against the code and the test list, and every number in the demo script against a real run.
 
