@@ -133,8 +133,8 @@ form.addEventListener("submit", async event => {
 
     switch (response.status) {
       case 201:
+        // Values stay in the form, so pressing the button again shows the duplicate guard.
         showResult("ok", "Invoice created", payload.message);
-        form.reset();
         break;
       case 400:
         showFieldErrors(payload.errors);
