@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace InvoicePortal.Data;
 
@@ -37,12 +38,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(i => i.Currency).HasMaxLength(3);
             e.Property(i => i.BaseCurrency).HasMaxLength(3);
             e.Property(i => i.RateSource).HasMaxLength(30);
+            e.Property(i => i.CreatedAt).HasConversion(AsUtc);
         });
 
         model.Entity<IntegrationLog>(e =>
         {
             e.Property(l => l.Outcome).HasMaxLength(30);
             e.Property(l => l.InvoiceNumber).HasMaxLength(50);
+            e.Property(l => l.Timestamp).HasConversion(AsUtc);
         });
     }
+
+    // SQLite keeps no time zone. We always write UTC, so mark values as UTC when reading back.
+    private static readonly ValueConverter<DateTime, DateTime> AsUtc =
+        new(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
 }
