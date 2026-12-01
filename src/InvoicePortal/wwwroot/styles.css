@@ -55,6 +55,13 @@ input, select {
   font: inherit;
   background: #fff;
 }
+input[readonly] {
+  background: #eef1f5;
+  border-color: #c5ccd6;
+  color: #4d5666;
+  cursor: default;
+}
+input[readonly]::placeholder { color: var(--muted); }
 input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 [aria-invalid="true"] { border-color: var(--bad); }
 
@@ -71,6 +78,16 @@ input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accen
   font-variant-numeric: tabular-nums;
 }
 .rate-info.bad { color: var(--bad); background: var(--bad-bg); }
+
+.total-info {
+  margin: 0 0 12px;
+  padding: 10px;
+  border-radius: 6px;
+  color: var(--ok);
+  background: var(--ok-bg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 
 button {
   padding: 10px 16px;

@@ -27,7 +27,7 @@ On first start the app creates a local SQLite database (`src/InvoicePortal/invoi
 
 Every attempt appears in the **Processing log** table. `src/InvoicePortal/requests.http` has the same calls for the API without the page.
 
-The form also helps the user before submitting: the invoice date defaults to today, the amount field shows thousand separators (`1,234,567.50`), and choosing a currency or date shows the exchange rate that will be used (`GET /api/rates?currency=USD&date=2026-11-28`, same validation and same Frankfurter call as the real flow, but nothing is stored or logged).
+The form places supplier first, then invoice number and date, base currency, invoice currency and rate, invoice amount, and the converted base amount. It shows thousand separators while typing. The rate and base amount update from the selected currencies and date (`GET /api/rates?currency=USD&baseCurrency=EUR&date=2026-11-28`); the total uses the same two-decimal rounding as saving. While a rate is being fetched, the invoice-currency selector is disabled and is re-enabled when the current request completes, preventing currency changes during the lookup. The base currency selector defaults to `Company:BaseCurrency` and the selected value is saved with the invoice.
 
 ## How it works
 
@@ -39,7 +39,7 @@ Browser page ──JSON──▶ Minimal API ──▶ InvoiceService ──▶ 
 
 `POST /api/invoices` runs these steps (see the [processing flow diagram](docs/diagrams/processing-flow.html)):
 
-1. **Validate input:** supplier exists, invoice number required (max 50), currency in the synced list, amount > 0 with at most 2 decimals, date between 1999-01-04 (start of ECB data) and today. → **400** with field errors.
+1. **Validate input:** supplier exists, invoice number required (max 50), invoice and base currencies in the synced list, amount > 0 with at most 2 decimals, date between 1999-01-04 (start of ECB data) and today. → **400** with field errors.
 2. **Duplicate pre-check:** same supplier and invoice number, ignoring case. → **409**, no API call.
 3. **Get the rate:** same currency as base: rate 1, no call. Otherwise Frankfurter with a 5 s timeout and one retry on timeout, network error or 5xx (not on 4xx). → **503** if unavailable.
 4. **Validate the response:** JSON parses, base matches, rate present and > 0, rate date not after the invoice date. → **502** if not.
@@ -55,7 +55,7 @@ Diagrams: [architecture](docs/diagrams/architecture.html) · [processing flow](d
 - **Currency** (master data, synced from Frankfurter at startup; if the API is down the existing list is kept).
 - **SupplierInvoice** (the ERP record): supplier, invoice number and date, currency and amount, base currency, exchange rate, **rate date**, base amount, rate source (`Frankfurter/ECB` or `SameCurrency`), created at. Unique per supplier + invoice number.
 - **IntegrationLog**: timestamp, invoice, outcome (`Created`, `ValidationFailed`, `Duplicate`, `ApiUnavailable`, `ApiInvalidResponse`), message, duration.
-- Base currency is a setting (`Company:BaseCurrency` in `appsettings.json`, default `EUR`).
+- The base currency selector defaults from `Company:BaseCurrency` in `appsettings.json` (`EUR`); the user can choose a supported code for the invoice, and that choice is stored on the ERP record.
 
 ### Project layout
 
@@ -83,7 +83,7 @@ docs/                     design, diagrams, AI usage log, implementation plan
 
 ## Assumptions
 
-- The company has one base currency (EUR by default).
+- The base currency defaults to EUR and can be selected on the invoice form to match the assessment input.
 - The supplier invoice number is typed from the supplier's document; the ERP's own document number is the record ID.
 - Back-dated invoices are normal and allowed; future dates are rejected (no rate exists yet).
 - ECB reference rates are acceptable for conversion.

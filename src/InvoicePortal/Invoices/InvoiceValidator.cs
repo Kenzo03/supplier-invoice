@@ -19,7 +19,8 @@ public static class InvoiceValidator
         CreateInvoiceRequest r,
         IReadOnlySet<int> supplierIds,
         IReadOnlySet<string> currencyCodes,
-        DateOnly today)
+        DateOnly today,
+        string? baseCurrency = null)
     {
         var errors = new Dictionary<string, string[]>();
         var (number, currency) = Normalize(r);
@@ -32,7 +33,9 @@ public static class InvoiceValidator
         else if (number.Length > MaxInvoiceNumberLength)
             errors["invoiceNumber"] = [$"Invoice number must be {MaxInvoiceNumberLength} characters or fewer."];
 
-        AddCurrencyError(errors, currency, currencyCodes);
+        AddCurrencyError(errors, "currency", currency, currencyCodes);
+        if (baseCurrency is not null)
+            AddCurrencyError(errors, "baseCurrency", baseCurrency.Trim().ToUpperInvariant(), currencyCodes);
 
         if (r.Amount is not { } amount)
             errors["amount"] = ["Amount is required."];
@@ -50,22 +53,24 @@ public static class InvoiceValidator
 
     /// <summary>Only the rules a rate lookup needs: currency and date. Used by the rate preview.</summary>
     public static Dictionary<string, string[]> ValidateRateQuery(
-        string? currency, DateOnly? date, IReadOnlySet<string> currencyCodes, DateOnly today)
+        string? currency, DateOnly? date, IReadOnlySet<string> currencyCodes, DateOnly today, string? baseCurrency = null)
     {
         var errors = new Dictionary<string, string[]>();
-        AddCurrencyError(errors, (currency ?? "").Trim().ToUpperInvariant(), currencyCodes);
+        AddCurrencyError(errors, "currency", (currency ?? "").Trim().ToUpperInvariant(), currencyCodes);
+        if (baseCurrency is not null)
+            AddCurrencyError(errors, "baseCurrency", baseCurrency.Trim().ToUpperInvariant(), currencyCodes);
         AddDateError(errors, date, today);
         return errors;
     }
 
-    private static void AddCurrencyError(Dictionary<string, string[]> errors, string currency, IReadOnlySet<string> currencyCodes)
+    private static void AddCurrencyError(Dictionary<string, string[]> errors, string field, string currency, IReadOnlySet<string> currencyCodes)
     {
         if (currencyCodes.Count == 0)
-            errors["currency"] = ["Currency list is not available. Please try again later."];
+            errors[field] = ["Currency list is not available. Please try again later."];
         else if (currency.Length == 0)
-            errors["currency"] = ["Currency is required."];
+            errors[field] = [$"{(field == "baseCurrency" ? "Company base currency" : "Currency")} is required."];
         else if (!currencyCodes.Contains(currency))
-            errors["currency"] = [$"Unknown currency code '{currency}'."];
+            errors[field] = [$"Unknown currency code '{currency}'."];
     }
 
     private static void AddDateError(Dictionary<string, string[]> errors, DateOnly? invoiceDate, DateOnly today)

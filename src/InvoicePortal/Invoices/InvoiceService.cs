@@ -45,6 +45,10 @@ public class InvoiceService(
     public async Task<ProcessResult> CreateAsync(CreateInvoiceRequest request, CancellationToken ct)
     {
         var timer = Stopwatch.StartNew();
+        var selectedBaseCurrency = string.IsNullOrWhiteSpace(request.BaseCurrency)
+            ? BaseCurrency
+            : request.BaseCurrency.Trim().ToUpperInvariant();
+        request = request with { BaseCurrency = selectedBaseCurrency };
         var (number, currency) = InvoiceValidator.Normalize(request);
 
         var result = await ProcessAsync(request, number, currency, ct);
@@ -57,7 +61,7 @@ public class InvoiceService(
     {
         // 1. Validate input against master data.
         var supplierIds = (await db.Suppliers.Select(s => s.Id).ToListAsync(ct)).ToHashSet();
-        var errors = InvoiceValidator.Validate(request, supplierIds, await CurrencyCodesAsync(ct), Today());
+        var errors = InvoiceValidator.Validate(request, supplierIds, await CurrencyCodesAsync(ct), Today(), request.BaseCurrency);
         if (errors.Count > 0)
             return new ProcessResult(ProcessOutcome.ValidationFailed, null,
                 $"Please correct: {string.Join(", ", errors.Keys)}.", errors);
@@ -72,7 +76,7 @@ public class InvoiceService(
             return Duplicate(existing, "already exists");
 
         // 3. Exchange rate.
-        var baseCurrency = BaseCurrency;
+        var baseCurrency = request.BaseCurrency!;
         var (rateResult, rateSource) = await GetRateAsync(currency, baseCurrency, invoiceDate, ct);
         switch (rateResult.Outcome)
         {
@@ -123,15 +127,18 @@ public class InvoiceService(
     /// Rate lookup for the form, before the user submits. Same rules and same API
     /// call as the real flow, but nothing is stored or logged.
     /// </summary>
-    public async Task<RatePreview> PreviewRateAsync(string? currency, DateOnly? date, CancellationToken ct)
+    public async Task<RatePreview> PreviewRateAsync(string? currency, DateOnly? date, CancellationToken ct, string? baseCurrency = null)
     {
-        var errors = InvoiceValidator.ValidateRateQuery(currency, date, await CurrencyCodesAsync(ct), Today());
+        var selectedBaseCurrency = string.IsNullOrWhiteSpace(baseCurrency)
+            ? BaseCurrency
+            : baseCurrency.Trim().ToUpperInvariant();
+        var errors = InvoiceValidator.ValidateRateQuery(currency, date, await CurrencyCodesAsync(ct), Today(), selectedBaseCurrency);
         if (errors.Count > 0)
-            return new RatePreview(RateOutcome.InvalidResponse, 0m, default, "", BaseCurrency, "Invalid rate query.", errors);
+            return new RatePreview(RateOutcome.InvalidResponse, 0m, default, "", selectedBaseCurrency, "Invalid rate query.", errors);
 
         var code = currency!.Trim().ToUpperInvariant();
-        var (result, source) = await GetRateAsync(code, BaseCurrency, date!.Value, ct);
-        return new RatePreview(result.Outcome, result.Rate, result.RateDate, source, BaseCurrency, result.Message);
+        var (result, source) = await GetRateAsync(code, selectedBaseCurrency, date!.Value, ct);
+        return new RatePreview(result.Outcome, result.Rate, result.RateDate, source, selectedBaseCurrency, result.Message);
     }
 
     private string BaseCurrency => company.Value.BaseCurrency.ToUpperInvariant();

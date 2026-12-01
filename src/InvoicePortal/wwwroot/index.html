@@ -4,12 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Supplier Invoice Portal</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=readonly-fields">
 </head>
 <body>
   <header>
     <h1>Supplier Invoice Portal</h1>
-    <p class="sub">Fictional ERP · exchange rates from Frankfurter (ECB) · base currency <strong id="base-currency">…</strong></p>
   </header>
 
   <main>
@@ -21,10 +20,22 @@
           <select id="supplierId" name="supplierId" required></select>
           <p class="error" data-for="supplierId"></p>
         </div>
+        <div class="row">
+          <div class="field">
+            <label for="invoiceNumber">Supplier invoice number</label>
+            <input id="invoiceNumber" name="invoiceNumber" maxlength="50" autocomplete="off" placeholder="e.g. INV-1001">
+            <p class="error" data-for="invoiceNumber"></p>
+          </div>
+          <div class="field">
+            <label for="invoiceDate">Invoice date</label>
+            <input id="invoiceDate" name="invoiceDate" type="date">
+            <p class="error" data-for="invoiceDate"></p>
+          </div>
+        </div>
         <div class="field">
-          <label for="invoiceNumber">Supplier invoice number</label>
-          <input id="invoiceNumber" name="invoiceNumber" maxlength="50" autocomplete="off" placeholder="e.g. INV-1001">
-          <p class="error" data-for="invoiceNumber"></p>
+          <label for="baseCurrency">Company base currency</label>
+          <select id="baseCurrency" name="baseCurrency" required></select>
+          <p class="error" data-for="baseCurrency"></p>
         </div>
         <div class="row">
           <div class="field">
@@ -33,17 +44,20 @@
             <p class="error" data-for="currency"></p>
           </div>
           <div class="field">
-            <label for="amount">Amount</label>
-            <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="1,000.00">
-            <p class="error" data-for="amount"></p>
+            <label for="rate-value">Exchange rate</label>
+            <input id="rate-value" type="text" readonly placeholder="Select currency and date">
+            <p id="rate-info" class="rate-info" aria-live="polite" hidden></p>
           </div>
         </div>
         <div class="field">
-          <label for="invoiceDate">Invoice date</label>
-          <input id="invoiceDate" name="invoiceDate" type="date">
-          <p class="error" data-for="invoiceDate"></p>
+          <label for="amount">Invoice amount</label>
+          <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="1,000.00">
+          <p class="error" data-for="amount"></p>
         </div>
-        <p id="rate-info" class="rate-info" aria-live="polite" hidden></p>
+        <div class="field">
+          <label id="base-total-label" for="base-total">Base amount (EUR)</label>
+          <input id="base-total" type="text" readonly placeholder="Enter invoice amount">
+        </div>
         <button id="submit" type="submit">Create ERP invoice</button>
       </form>
 
@@ -79,6 +93,6 @@
     </section>
   </main>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=currency-loading-state"></script>
 </body>
 </html>

@@ -41,3 +41,9 @@ Each entry: what I asked, what AI suggested, what I did with it (accepted, modif
 
 - **README and diagrams.** AI drafted the README and the three diagrams from the design document. I checked every claim in the README against the code and the test list, and every number in the demo script against a real run.
 
+## Follow-up against the assessment brief
+
+- **Company base currency input.** Codex compared the portal with the supplied Option B brief and identified that base currency was only shown as a read-only setting. I chose to follow the brief literally: the form now lets the user select it, the rate preview and invoice submission use that selection, and it defaults to the configured company currency. The existing API default remains for callers that omit the field. The change was reviewed against the brief; automated tests were not rerun for this follow-up.
+- **Amount formatting while typing.** I asked Codex to show thousand separators during entry. It added grouping on each input while preserving the caret and leaving incomplete or invalid edits untouched; blur formatting still adds two decimal places without rounding extra precision. I checked the behavior in the running form.
+- **Invoice form order and converted total.** I asked Codex to move the invoice date directly after the invoice number and show the converted base-currency total. The page now previews the total using the exact decimal rate text and the same two-decimal, away-from-zero rounding rule as the server; it does not save anything until submit.
+

@@ -26,7 +26,7 @@ Unit4 uses C# and .NET. I am new to .NET (my background is Laravel/PHP and Node.
 - Authentication and roles (would sit behind the ERP login in production).
 - Screens to maintain master data (suppliers are seeded).
 - Cloud deployment, multi-company, approval workflow, posting to a ledger.
-- Manual exchange-rate override and per-invoice base currency (the rate always comes from the API; base currency is a company setting).
+- Manual exchange-rate override (the rate always comes from the API).
 - Closed accounting periods (any past date back to 1999-01-04 is accepted).
 
 ## Anti-goals (failure even if it "works")
@@ -62,7 +62,7 @@ Approaches considered: Minimal API + plain page (chosen: closest to how I work i
 - `Code` (PK, 3 letters), `Name`.
 - Synced at startup. If the API is down at startup, the existing table is kept and a warning is logged.
 
-**Company base currency**: setting in `appsettings.json` (`Company:BaseCurrency`, default `EUR`).
+**Company base currency**: selected on the invoice form from the synced currencies. The selector defaults to `Company:BaseCurrency` in `appsettings.json` (`EUR`), and the selected code is stored with each invoice.
 
 **SupplierInvoice** (the ERP record)
 - `Id`, `SupplierId` (FK), `InvoiceNumber`, `InvoiceDate`
@@ -80,7 +80,7 @@ Approaches considered: Minimal API + plain page (chosen: closest to how I work i
 1. **Validate input** (return 400 with field errors):
    - Supplier exists.
    - Invoice number required, trimmed, max 50 characters.
-   - Currency is in the Currency table.
+   - Invoice and company base currencies are in the Currency table.
    - Amount > 0, max 2 decimals.
    - Invoice date required, not in the future, not before 1999-01-04 (start of ECB data).
 2. **Duplicate pre-check**: if (supplier, invoice number) exists, return 409 with the existing record. Friendly message, no API call wasted.
@@ -103,7 +103,7 @@ Error responses: 400 validation, 409 duplicate, 502 invalid API response, 503 AP
 
 ## UI (one page)
 
-- Form: supplier (select), invoice number, currency (select), amount, invoice date. Base currency shown read-only.
+- Form order: supplier; invoice number and invoice date; company base currency; invoice currency and exchange rate; invoice amount; base amount. The page previews the exchange rate and converted amount before submission.
 - Result panel: green (created, with rate, rate date and base amount) or red (the error message).
 - Table of saved invoices. Table of the processing log.
 

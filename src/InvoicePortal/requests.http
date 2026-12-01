@@ -5,28 +5,28 @@
 POST {{host}}/api/invoices
 Content-Type: application/json
 
-{ "supplierId": 1, "invoiceNumber": "INV-1001", "currency": "USD", "amount": 1000, "invoiceDate": "2026-11-28" }
+{ "supplierId": 1, "invoiceNumber": "INV-1001", "currency": "USD", "amount": 1000, "invoiceDate": "2026-11-28", "baseCurrency": "EUR" }
 
 ### 2. Same invoice again (expect 409 Duplicate, no API call)
 POST {{host}}/api/invoices
 Content-Type: application/json
 
-{ "supplierId": 1, "invoiceNumber": "inv-1001", "currency": "USD", "amount": 1000, "invoiceDate": "2026-11-28" }
+{ "supplierId": 1, "invoiceNumber": "inv-1001", "currency": "USD", "amount": 1000, "invoiceDate": "2026-11-28", "baseCurrency": "EUR" }
 
 ### 3. Invalid input (expect 400 with amount and currency errors)
 POST {{host}}/api/invoices
 Content-Type: application/json
 
-{ "supplierId": 1, "invoiceNumber": "INV-1002", "currency": "XXX", "amount": 0, "invoiceDate": "2026-11-28" }
+{ "supplierId": 1, "invoiceNumber": "INV-1002", "currency": "XXX", "amount": 0, "invoiceDate": "2026-11-28", "baseCurrency": "EUR" }
 
 ### 4. Same currency as base (expect 201, rate 1, no API call)
 POST {{host}}/api/invoices
 Content-Type: application/json
 
-{ "supplierId": 2, "invoiceNumber": "NP-77", "currency": "EUR", "amount": 250.50, "invoiceDate": "2026-11-20" }
+{ "supplierId": 2, "invoiceNumber": "NP-77", "currency": "EUR", "amount": 250.50, "invoiceDate": "2026-11-20", "baseCurrency": "EUR" }
 
 ### 5. Rate preview used by the form (expect 200 with rate 0.91266 dated 2026-11-27; nothing stored)
-GET {{host}}/api/rates?currency=USD&date=2026-11-28
+GET {{host}}/api/rates?currency=USD&baseCurrency=EUR&date=2026-11-28
 
 ### Lists
 GET {{host}}/api/invoices
